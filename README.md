@@ -1,57 +1,52 @@
 # Netflix Content Recommendation System
 
-Task 1 of the **Auspify Technologies Machine Learning Internship**.
+**Task 1 · Auspify Technologies Machine Learning Internship**
 
-A content-based recommender that suggests similar Netflix titles from genres, type, rating, release decade, country and director.
-
-## How it works
-
-1. **Prepare features** - clean the data, turn the `Not Given` placeholders into blanks, and combine genre, type, rating, decade, country and director into one text "soup" per title. Genres are weighted x3 because they carry the strongest signal.
-2. **Vectorize** - convert the soup into numbers with TF-IDF (Scikit-Learn).
-3. **Similarity** - cosine similarity between a title's vector and all others.
-4. **Recommend** - `recommend("Ganglands", k=5)` returns the top similar titles.
-5. **Evaluate** - genre precision@10 against a random baseline on 500 sampled titles.
-
-## Results
-
-| Metric (500 sampled titles, top 10) | Value |
-|---|---|
-| Genre precision@10 - recommender | 1.000 |
-| Genre precision@10 - random baseline | about 0.24 |
-| Same content type (Movie / TV Show) | 1.000 |
-
-Genre is part of the features, so this check is partly circular. It confirms the system behaves sensibly but does not prove real-world quality, because there are no user ratings in the data.
-
-![Precision vs random](images/precision_vs_random.png)
-
-## Screenshots
-
-Screenshots of the executed notebook (features, recommendations and evaluation):
-
-![Notebook part 1](screenshots/notebook_part1.png)
-![Notebook part 2](screenshots/notebook_part2.png)
-![Notebook part 3](screenshots/notebook_part3.png)
+Pick a Netflix title to find similar movies and TV shows in the supplied 8,790-row catalog. Each recommendation includes a cosine similarity score and the metadata you can use to compare it with your selection.
 
 ## Run it
 
+Use Python 3.10 or later from the repository root.
+
 ```bash
-pip install -r requirements.txt
-jupyter notebook netflix_recommender.ipynb
+python -m pip install -r requirements.txt
+python recommender.py recommend --title "Ganglands" --top 5
+python recommender.py recommend --show-id s3 --type "TV Show" --top 5
+python recommender.py evaluate
+python -m unittest discover -s tests -v
 ```
 
-## Files
+Open [the executed notebook](netflix_recommender.ipynb) on GitHub, or start it locally with `jupyter notebook netflix_recommender.ipynb`. A partial or misspelled title returns suggestions where possible. When a title has multiple catalog entries, use the show ID to select the intended entry.
 
-- `netflix_recommender.ipynb` - full workflow with outputs
-- `data/netflix_titles.csv` - dataset (8,790 rows, 10 columns)
-- `images/` - evaluation chart
-- `screenshots/` - screenshots of the executed notebook
+## Assignment workflow
 
-## Skills used
+| Step | Implementation |
+| --- | --- |
+| Prepare content features | Clean missing metadata and duplicates. Extract genres, content type, rating, release decade, countries, and directors. |
+| Encode the features | Build a sparse TF-IDF matrix from field-prefixed metadata tokens. Weight genres and content type by repeating their tokens. |
+| Calculate similarity | Compute cosine similarity on demand for the selected title. |
+| Recommend titles | Rank positive matches, exclude the selected title and same-name entries, and optionally filter to movies or TV shows. |
+| Evaluate the ranking | Compare genre overlap with a seeded random baseline. Repeat with genre features removed to measure overlap on unseen metadata. |
 
-Recommendation systems, NLP fundamentals (TF-IDF), feature engineering, Scikit-Learn.
+For **Ganglands**, the top five matches include **Lupin**, **Crime Time**, and **Fatal Destiny**.
 
-## Possible improvements
+## Evaluation
 
-Add the description text, build a hybrid model with user ratings, and evaluate with user feedback.
+500 randomly sampled queries with genre metadata, seed 42, top 10. Genre precision@10 is the fraction of the ten slots filled by titles sharing at least one genre with the query. The two models and the random baseline use the same eligible catalog for each query.
 
-#Auspify #AuspifyTechnologies #AuspifyInternship #AuspifyProjects
+| Method | Genre precision@10 | Slots filled |
+| --- | ---: | ---: |
+| Random baseline | 0.241 | 100% |
+| Full metadata | 1.000 | 100% |
+| Genres held out | 0.514 | 100% |
+
+![Bar chart comparing random, full metadata, and genres-held-out precision at 10](images/precision_vs_random.png)
+
+The full model uses genres directly, so its score checks that ranking behaves as intended. The held-out result measures whether the other metadata predicts genre overlap better than chance. Both are catalog-based measures. The dataset contains no viewer history or relevance labels, so recommendations are driven by the title the viewer selects.
+
+## Repository contents
+
+- [Recommender and CLI](recommender.py)
+- [Executed notebook and sample results](netflix_recommender.ipynb)
+- [Catalog](data/netflix_titles.csv)
+- [Regression tests](tests/test_recommender.py)
